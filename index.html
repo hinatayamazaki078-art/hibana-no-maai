@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>火花の間合い</title>
+<meta name="claude:search" content="和風の横スクロール剣戟アクションゲーム。左右に歩き、跳び、敵の太刀をタイミングよく弾いて体幹を崩し、とどめを刺して進む。倒したボスの技を奪って使い、隠された宝を探し、背後から奇襲もできる。ボス連戦と勝ち抜きのモードがある。主人公を四人から選べる。相棒との共闘、一台での二人遊び、通信での協力プレイもできる。全十八の章に中ボスとボスがいて、連撃の拍を覚えて挑む高難度の修羅の道と、体力の減らない稽古もある。忍び・長槍使い・金棒の鬼・空から襲う烏など六十六の敵が、飛び退いての手裏剣・跳び斬り・急降下・背後への奇襲を使う。影絵の人物と多重スクロールの背景。スマホの横画面とキーボードに対応。パリィ、ソウルライク、2Dアクション、samurai side scroller。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a0b12">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#1d0a10;--paper:#fff3e0;--red:#d2321e;--sl:max(14px,env(safe-area-inset-left,0px));--sr:max(14px,env(safe-area-inset-right,0px));--sb:max(12px,env(safe-area-inset-bottom,0px));--st:max(8px,env(safe-area-inset-top,0px))}
+#app.rot{--sl:max(14px,env(safe-area-inset-top,0px));--sr:max(14px,env(safe-area-inset-bottom,0px));--sb:max(12px,env(safe-area-inset-left,0px));--st:max(8px,env(safe-area-inset-right,0px))}.rot #stages{touch-action:pan-y!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#1a0b12;color:var(--paper);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
+#app{position:absolute;left:0;top:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.brush,h1,h2{font-family:"Yuji Boku","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<canvas id="cv" aria-label="ゲーム画面"></canvas>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;padding:var(--st) var(--sr) 0 var(--sl);text-shadow:0 1px 4px #000a}
+.hp{height:11px;background:#1009;position:relative;overflow:hidden}
+.hp i{position:absolute;inset:0;transform-origin:left;background:#ffb09c}.hp i+i{background:var(--paper)}
+#me{width:min(37%,340px)}#me .hp{height:22px;background:#12060ae6;border:2px solid var(--paper);border-radius:3px;box-shadow:0 2px 8px #000a}#me .hp i+i{background:linear-gradient(#8df2ae,#35b866)}#me[data-v=mid] .hp i+i{background:linear-gradient(#ffdc7a,#e89a1a)}#me[data-v=low] .hp i+i{background:linear-gradient(#ff8a6a,#e02c18)}#me[data-v=low] .hp{animation:hpw .7s infinite alternate}@keyframes hpw{to{border-color:#ff4a30;box-shadow:0 0 12px #ff4a30}}
+#me .hp b{position:absolute;left:8px;top:0;line-height:18px;font:400 15px/18px "Yuji Boku",serif;text-shadow:0 0 3px #000,0 1px 3px #000}#me .hp b+b{left:auto;right:8px;font:700 15px/18px "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+#mate{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:5px}#mate div{width:110px;height:10px;background:#12060ae6;border:1px solid var(--paper)}#hm{display:block;height:100%;transform-origin:left}
+#me p{margin:4px 0 0;font-size:14px;display:flex;gap:14px}
+#foe{position:absolute;top:var(--st);left:50%;transform:translateX(-50%);width:min(40%,460px);text-align:center}
+#foe .brush{font-size:20px}#foe .hp{margin-top:3px}#foe .hp i+i{background:#e8412a}#lives{color:#ff5a3a;font-size:14px;letter-spacing:3px}
+#top{position:absolute;right:var(--sr);top:var(--st);display:flex;gap:8px;pointer-events:auto}
+#top button{background:#1009;padding:0 14px}
+#road{position:absolute;left:0;right:0;bottom:0;height:3px;background:#0006}#prog{height:100%;background:#ffb060;width:0}
+#card{position:absolute;left:0;right:0;top:58px;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none;background:linear-gradient(90deg,#0000,#1d0a10c8 30%,#1d0a10c8 70%,#0000);padding:6px 0}
+#card.on{opacity:1}#card b{display:block;font:400 34px/1.15 "Yuji Boku","Hiragino Mincho ProN",serif}#card span{font-size:15px}
+#keys{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1d0a10b0;padding:5px 12px 5px 2px;font-size:13px;pointer-events:none}
+kbd{font:700 13px "Zen Kaku Gothic New",sans-serif;background:var(--paper);color:var(--ink);padding:1px 6px;margin:0 4px 0 10px;border-radius:3px}
+.touch #keys{display:none}
+#hud,#pad{z-index:2}.ov{z-index:4}
+#kibar{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:3px}#kibar div{width:92px;height:5px;background:#1009}#ki{display:block;height:100%;background:#5aa9d8;width:0}#kibar.full #ki{background:#b8f0ff}
+#toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#d9a441;color:#1d0a10;font-weight:700;padding:6px 18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;white-space:nowrap}#toast.on{opacity:1}
+#app::before,#app::after{content:"";position:absolute;left:0;right:0;height:0;background:#060204;transition:height .22s;z-index:1;pointer-events:none}#app::before{top:0}#app::after{bottom:0}.cine::before,.cine::after{height:9%!important}
+#pad{position:absolute;inset:auto 0 0;height:62%;pointer-events:none;display:none}.touch #pad{display:block}
+#pad button,#dpad{pointer-events:auto;position:absolute;touch-action:none}
+#pad button{border-radius:50%;background:#1d0a1094;border:2px solid #fff3e088;font:24px/1 "Yuji Boku",serif;padding:0;width:66px;height:66px;min-height:0}
+#pad button.on,#dpad .on{background:var(--paper);color:var(--ink)}
+#dpad{left:var(--sl);bottom:var(--sb);width:172px;height:92px;display:flex;gap:6px}
+#dpad i{flex:1;display:grid;place-items:center;font-style:normal;font-size:26px;background:#1d0a1094;border:2px solid #fff3e088;border-radius:14px}
+#bA{right:var(--sr);bottom:calc(var(--sb) + 4px);width:88px!important;height:88px!important;font-size:34px!important}
+#bG{right:calc(var(--sr) + 98px);bottom:var(--sb);width:88px!important;height:88px!important;font-size:34px!important;background:#7c1f14c8!important}
+#bJ{right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 102px)}
+#bD{right:calc(var(--sr) + 88px);bottom:calc(var(--sb) + 98px)}
+#bS{right:calc(var(--sr) + 196px);bottom:calc(var(--sb) + 4px);width:58px!important;height:58px!important;font-size:14px!important}
+#bH{right:calc(var(--sr) + 172px);bottom:calc(var(--sb) + 76px);width:58px!important;height:58px!important;font-size:14px!important}
+#bK{right:calc(var(--sr) + 160px);bottom:calc(var(--sb) + 144px);width:62px!important;height:62px!important;border:0!important;background:radial-gradient(circle,#10202ce0 0 62%,transparent 63%),conic-gradient(#6fd0ff var(--k,0deg),#fff3e040 0)!important}#bK.full{color:#b8f0ff;box-shadow:0 0 14px #6fd0ff}
+#pad small{display:block;font:700 15px/1 "Zen Kaku Gothic New",sans-serif;margin-top:3px}
+</style>
+<div id="hud" hidden>
+ <div id="me"><div class="hp" aria-label="体力"><i id="h1b"></i><i id="h1"></i><b>体力</b><b id="hn"></b></div><p><span>回復 <b id="nH">3</b></span><span>手裏剣 <b id="nS">3</b></span></p><div id="kibar" hidden><div><i id="ki"></i></div><span id="kn"></span></div><div id="mate" hidden><div><i id="hm"></i></div><span id="mn"></span></div></div>
+ <div id="foe" hidden><div class="brush" id="ename"></div><div class="hp"><i id="h2b"></i><i id="h2"></i></div><div id="lives"></div></div>
+ <div id="top"><button id="pause" aria-label="一時停止">休</button></div>
+ <div id="card"></div><div id="road"><div id="prog"></div></div>
+</div>
+<div id="keys" hidden><span id="k1"><kbd>← →</kbd>歩く<kbd>Space</kbd>跳ぶ<kbd>J</kbd>弾く<kbd>K</kbd>斬る<kbd>L</kbd>避ける<kbd>I</kbd>手裏剣<kbd>H</kbd>回復<kbd>O</kbd>技</span><span id="k2" hidden><kbd>A D</kbd>歩く<kbd>W</kbd>跳ぶ<kbd>F</kbd>弾く<kbd>G</kbd>斬る<kbd>H</kbd>避ける<b style="margin-left:18px">二人目</b><kbd>← →</kbd>歩く<kbd>↑</kbd>跳ぶ<kbd>K</kbd>弾く<kbd>L</kbd>斬る<kbd>J</kbd>避ける</span></div>
+<div id="toast" role="status"></div>
+<div id="pad" hidden><div id="dpad" aria-label="左右に歩く"><i id="dl">◀</i><i id="dr">▶</i></div>
+ <button id="bS">手裏剣<small id="kS">3</small></button><button id="bH">回復<small id="kH">3</small></button><button id="bD">避</button><button id="bK" hidden>技</button><button id="bJ">跳</button><button id="bG">弾</button><button id="bA">斬</button></div>
+
+<style>
+.ov{position:absolute;inset:0;overflow:auto;touch-action:pan-y;padding:var(--st) var(--sr) var(--sb) var(--sl);display:flex}
+#title{background:linear-gradient(90deg,#1d0a10e0,#1d0a1080)}
+#title>div{margin:auto;width:min(1120px,100%)}
+#title header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#title h1{font-size:clamp(34px,6vw,52px)}#title p{margin:4px 0 0}
+#stages{display:flex;gap:8px;overflow-x:auto;padding:14px 3px 12px;scrollbar-width:none;touch-action:pan-x}
+#stages button{flex:0 0 148px;height:min(196px,42vh);display:flex;flex-direction:column;justify-content:end;align-items:start;text-align:left;padding:10px 12px;background:radial-gradient(circle at 68% 34%,var(--c) 0 17%,transparent 18%),linear-gradient(transparent 58%,#10080fd8),linear-gradient(var(--a),var(--b) 60%,var(--c));color:#fff;text-shadow:0 1px 4px #000c}
+.low #stages button{height:132px;flex-basis:136px}
+#stages b{font:400 21px/1.2 "Yuji Boku",serif}#stages small{font-size:13px}#stages small:first-child{font-size:15px;margin-bottom:auto}
+#stages button[aria-pressed=true]{outline:3px solid var(--paper);outline-offset:-3px}
+#stages button:disabled{filter:grayscale(.8) brightness(.55);cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+#seg{display:flex;gap:5px}#seg button,.alt{background:#fff3e026;padding:0 16px}#seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.main{background:var(--red);color:#fff;font-weight:700;font-size:18px;min-height:50px;padding:0 34px}
+#start{flex:1 1 150px;max-width:300px}
+#kit>div{margin:auto;width:min(1000px,100%)}#kit{background:#1d0a10ec}#kit header{display:flex;justify-content:space-between;align-items:center}#kit h2{font-size:32px}#kit h3{font:400 21px "Yuji Boku",serif;margin:14px 0 6px}#trs{margin:4px 0 0;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.grid button{background:#fff3e01f;text-align:left;padding:8px 12px}.grid button b{display:block;font:400 20px/1.3 "Yuji Boku",serif}.grid small{font-size:13px;line-height:1.35;display:block}.grid button[aria-pressed=true]{background:var(--paper);color:var(--ink)}.grid button:disabled{opacity:.5}
+.small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#prac p{margin:0;font-size:14px}#stages .hard{box-shadow:inset 0 0 0 2px #ff3b22}#stages .hard small:first-child{color:#ff8a70}
+#hon{list-style:none;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:3px 16px;font-size:14px}#hon li{opacity:.55}#hon .got{opacity:1}#hon .got b{color:#ffd873}
+#mp{white-space:pre-line}
+#look{background:#1d0a10;padding-top:var(--st);overflow:hidden}#look>div{margin:0 auto;width:min(1100px,100%);height:100%;display:grid;grid-template:minmax(0,1fr)/minmax(180px,34%) minmax(0,1fr);gap:14px}
+#look aside{min-height:0;display:flex;flex-direction:column;gap:8px;padding-bottom:var(--sb)}#view{position:relative;flex:1;min-height:0;width:100%;height:0;cursor:pointer}#look aside h2{font-size:26px;text-align:center}#look aside div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#opts{min-height:0;overflow-y:auto;padding:2px 4px var(--sb)}#opts h3{font:400 20px "Yuji Boku",serif;margin:10px 0 6px}#opts h3:first-child{margin-top:0}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.pick button{background:#fff3e01f;padding:6px 6px;min-height:44px;font-size:14px;line-height:1.3}.pick i{display:block;height:150px;background:url(art/avatars.webp) 0 0/400% 100%;background-color:#e0683c}.pick b{display:block;font:400 18px "Yuji Boku",serif;margin-top:4px}.pick small{font-size:13px;display:block}
+.pick button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#dyes{display:flex;flex-wrap:wrap;gap:8px}#dyes button{width:44px;height:44px;border-radius:50%;border:3px solid #0000}#dyes button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--ink) inset}
+.how{font-size:14px;margin-top:10px!important}.how b{color:#ffcf9e}
+.low .how{margin-top:6px!important}
+#menu{background:#1d0a10c8}#menu>div{margin:auto;width:min(420px,100%);text-align:center}#menu h2{font-size:clamp(34px,6vw,50px)}#menu p{margin:6px 0 10px}
+#ms{margin:0 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;text-align:left}#ms div{display:flex;justify-content:space-between;gap:8px}#ms dt,#ms dd{margin:0}#ms dd{font-weight:700}
+#menu .main{width:100%}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:6px}
+#load{background:#14070d;text-align:center}#load>div{margin:auto}#load h2{font-size:clamp(40px,8vw,64px);margin:6px 0 10px}#load .t{width:min(260px,60vw);height:3px;background:#fff2;margin:22px auto 0}#bar{height:100%;width:0;background:#ffb060}
+</style>
+<style>
+#open{align-items:stretch;overflow:hidden}#open>div{display:flex;flex-direction:column;justify-content:space-between;width:100%;padding:max(8px,3vh) max(6px,2vw)}
+#open h1{font-size:clamp(50px,11.5vw,124px);line-height:1;letter-spacing:.01em;text-shadow:0 3px 0 #1d0a10,0 0 26px #1d0a10b0}#open h1+p{margin:10px 0 0;font-size:clamp(15px,2vw,20px);text-shadow:0 1px 6px #1d0a10,0 0 2px #1d0a10}
+.low #open h1{font-size:clamp(46px,9.4vw,88px)}#open nav button:not(.main){box-shadow:0 0 0 1px #fff3e066 inset}.low #title header p{display:none}.rot #open h1{font-size:12vh}
+#open nav{display:flex;flex-direction:column;gap:8px;width:min(300px,40%)}#open nav button{font:400 24px/1 "Yuji Boku",serif;min-height:52px;text-align:left;padding:0 20px;background:#1d0a10cc}#open nav .main{background:var(--red)}#open nav div{display:flex;gap:8px}#open nav div button{flex:1;font-size:18px;min-height:46px;padding:0 14px}
+#coop{background:#1d0a10}#coop>div{margin:auto;width:min(1000px,100%)}#coop header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#coop h2{font-size:32px}
+#ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}#ways button{background:#fff3e01f;text-align:left;padding:12px 16px;display:block}#ways b{display:block;font:400 24px/1.3 "Yuji Boku",serif}#ways small{font-size:14px;line-height:1.5;display:block}
+#net{margin-top:12px}#net p{margin:0 0 10px}#rooms{display:grid;gap:6px}#rooms button{background:#fff3e01f;text-align:left;padding:8px 14px}#cob{font-size:15px;background:var(--paper);color:var(--ink);padding:0 14px}
+</style>
+<section class="ov" id="open" hidden><div><div><h1>火花の間合い</h1><p>弾いて、崩して、進め。</p></div>
+ <nav><button class="main" id="o1">ひとりで</button><button id="o2">ふたりで</button><div><button id="o3">姿</button><button id="o4"></button></div></nav></div></section>
+<section class="ov scr" id="coop" hidden><div><header><h2 id="ch">ふたりで</h2><button class="alt" id="cback">戻る</button></header>
+ <div id="ways"><button id="w1"><b>相棒と</b><small>コンピューターの相棒が一緒に戦う。倒れても助け起こしてくれる。</small></button><button id="w2"><b>この端末で</b><small id="w2s"></small></button><button id="w3"><b>離れて</b><small>それぞれの画面で、通信して遊ぶ。</small></button></div>
+ <div id="net" hidden><p id="nm" role="status"></p><div class="row" style="margin-bottom:8px"><button class="main" id="nh">部屋を開く</button><button class="alt" id="nx" hidden>部屋を閉じる</button><button class="main" id="go2" hidden>章を選ぶ</button></div><div id="rooms"></div></div></div></section>
+<section class="ov scr" id="title" hidden><div>
+ <header><div><h1>火花の間合い</h1><p>弾いて、崩して、進め。天守の仇まで八章、終章、外伝、修羅の道、そして旅路。</p></div><div class="row"><button id="cob" hidden></button><button class="alt" id="tback">表紙へ</button><button class="alt" id="full">全画面</button></div></header>
+ <div id="stages" class="scr" role="group" aria-label="章を選ぶ"></div>
+ <div class="row"><button class="main" id="start">出陣</button><div id="seg" role="group" aria-label="難しさ"></div><button class="alt" id="blook">姿</button><button class="alt" id="bkit"></button></div>
+ <p class="how"><b>白い光</b>の直後に「弾」。赤い<b>「跳」</b>は跳んで、赤い<b>「避」</b>は避けて。体幹が満ちた敵は「斬」でとどめ。主を倒すと、その技を奪える。</p>
+</div></section>
+<section class="ov" id="look" hidden><div><aside><h2 id="avn"></h2><canvas id="view" aria-label="姿の見本"></canvas><div><button class="alt" id="luck">おまかせ</button><button class="main" id="lback" style="min-height:44px;padding:0 10px">決定</button></div></aside><div id="opts" class="scr"><h3>人物</h3><div class="pick" id="bodies"></div><h3>布と髪の色</h3><div id="dyes"></div></div></div></section>
+<section class="ov scr" id="kit" hidden><div><header><h2>支度</h2><button class="alt" id="kback">戻る</button></header><p id="trs"></p><h3>奪った技（1つ選ぶ）</h3><div class="grid" id="skills"></div><h3>腕試し</h3><div class="grid"><button id="endl"></button><button id="rush"></button></div><h3>稽古（体力は減らず、弾きのずれが数字で出る）</h3><div class="grid small" id="prac"></div><h3>称号</h3><ul id="hon"></ul></div></section>
+<section class="ov scr" id="menu" hidden><div><h2 id="mh"></h2><p id="mp"></p><dl id="ms"></dl><button class="main" id="m1"></button><div class="pair"><button class="alt" id="m3"></button><button class="alt" id="m2"></button><button class="alt" id="mus"></button><button class="alt" id="snd"></button></div></div></section>
+<section class="ov" id="load" hidden><div><span id="ln"></span><h2 id="lt"></h2><p id="ls"></p><div class="t"><div id="bar"></div></div></div></section>
+</div>
+<script src="art/frames.js"></script><script src="art/heads.js"></script><script src="art/sfx.js"></script><script src="js/data.js"></script><script src="js/bg.js"></script><script src="js/game.js"></script>
+</body></html>
